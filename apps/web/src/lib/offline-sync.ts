@@ -19,8 +19,8 @@ export function useOfflineSync(onSyncComplete?: () => void) {
           try {
             await verificationService.createFinding(finding);
             syncPerformed = true;
-          } catch (e) {
-            console.error('Failed to sync finding:', e);
+          } catch (_e) {
+            console.error('Failed to sync finding:', _e);
             remainingFindings.push(finding);
           }
         }
@@ -42,8 +42,8 @@ export function useOfflineSync(onSyncComplete?: () => void) {
           try {
             await verificationService.updateClaimStatus(id, status as any);
             syncPerformed = true;
-          } catch (e) {
-            console.error('Failed to sync status update:', e);
+          } catch (_e) {
+            console.error('Failed to sync status update:', _e);
             remainingUpdates[id] = status as string;
           }
         }
@@ -69,7 +69,7 @@ export function useOfflineSync(onSyncComplete?: () => void) {
           if (facilities || dashboard) {
              console.log('Reference data refreshed in background');
           }
-        } catch (e) {
+        } catch (_e) {
           // Ignore background refresh errors
         }
       }

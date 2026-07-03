@@ -39,8 +39,8 @@ export default function SupervisorReviewQueue() {
         status: 'UNDER_SUPERVISOR_REVIEW'
       });
       setClaims(data || []);
-    } catch (error) {
-      console.error('Error fetching review queue:', error);
+    } catch (err) {
+      console.error('Error fetching review data:', err);
     } finally {
       setLoading(false);
     }

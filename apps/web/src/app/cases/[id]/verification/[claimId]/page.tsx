@@ -87,7 +87,7 @@ export default function ClaimReviewPage({ params }: { params: { id: string, clai
       try {
         const claimData = await claimRepository.findById(claimId);
         setClaim(claimData);
-      } catch (claimError) {
+      } catch (_claimError) {
         setClaim({
           id: claimId,
           claim_number: 'CLM-001',
@@ -163,8 +163,8 @@ export default function ClaimReviewPage({ params }: { params: { id: string, clai
       await fetchClaimData();
       setIsAddFindingOpen(false);
       setNewFinding({ category: '' as any, type: '', description: '', adjustment: 0 });
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to add finding');
+    } catch (_error: any) {
+      toast.error(_error.message || 'Failed to add finding');
     }
   };
 
