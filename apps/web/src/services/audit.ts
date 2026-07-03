@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { auditRepository } from '@/repositories/audit.repository';
 
 export type AuditAction =
   | 'LOGIN'
@@ -26,18 +26,15 @@ export interface AuditLogEntry {
 export const auditService = {
   async log(entry: AuditLogEntry) {
     try {
-      const { error } = await supabase
-        .from('audit_logs')
-        .insert({
-          user_id: entry.userId,
-          action: entry.action,
-          table_name: entry.entityType,
-          record_id: entry.entityId,
-          old_data: entry.oldValue,
-          new_data: entry.newValue,
-        });
+      await auditRepository.create({
+        user_id: entry.userId,
+        action: entry.action,
+        entity_type: entry.entityType,
+        entity_id: entry.entityId,
+        old_value: entry.oldValue,
+        new_value: entry.newValue,
+      });
 
-      if (error) throw error;
       return { success: true };
     } catch (error: any) {
       console.error('Audit Log Error:', error);

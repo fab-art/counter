@@ -1,5 +1,4 @@
 import { supabase } from '@/lib/supabase';
-import type { Database } from '@/lib/database.types';
 
 type ClaimInsert = any;
 type ClaimUpdate = any;

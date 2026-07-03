@@ -19,9 +19,9 @@ import { relations } from 'drizzle-orm';
 export const roleEnum = pgEnum('role', [
   'ADMIN',
   'MANAGER',
-  'LEAD_OFFICER',
-  'TECHNICAL_OFFICER',
-  'COMPLIANCE_OFFICER',
+  'TEAM_LEAD',
+  'OFFICER',
+  'AUDITOR',
 ]);
 
 export const caseStatusEnum = pgEnum('case_status', [
@@ -83,7 +83,7 @@ export const profiles = pgTable('profiles', {
   id: uuid('id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
   fullName: varchar('full_name', { length: 255 }),
   avatarUrl: text('avatar_url'),
-  role: roleEnum('role').default('TECHNICAL_OFFICER').notNull(),
+  role: roleEnum('role').default('OFFICER').notNull(),
   facilityId: uuid('facility_id').references(() => facilities.id),
   branchId: uuid('branch_id').references(() => branches.id),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -152,7 +152,10 @@ export const uploads = pgTable('uploads', {
   uploadedBy: uuid('uploaded_by').references(() => users.id).notNull(),
   facilityId: uuid('facility_id').references(() => facilities.id),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  uploadedByIdx: index('upload_uploaded_by_idx').on(t.uploadedBy),
+  facilityIdIdx: index('upload_facility_id_idx').on(t.facilityId),
+}));
 
 export const claims = pgTable('claims', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -209,7 +212,9 @@ export const riskScores = pgTable('risk_scores', {
   category: varchar('category', { length: 50 }).notNull(),
   reasons: jsonb('reasons').$type<string[]>().default([]).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  claimIdIdx: index('risk_score_claim_id_idx').on(t.claimId),
+}));
 
 export const facilityMetrics = pgTable('facility_metrics', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -223,7 +228,10 @@ export const facilityMetrics = pgTable('facility_metrics', {
   deductionAmount: numeric('deduction_amount').$type<number>().default(0).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  facilityIdIdx: index('facility_metric_facility_id_idx').on(t.facilityId),
+  metricDateIdx: index('facility_metric_date_idx').on(t.metricDate),
+}));
 
 export const medicineMetrics = pgTable('medicine_metrics', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -285,7 +293,10 @@ export const reviewDecisions = pgTable('review_decisions', {
   decision: varchar('decision', { length: 50 }).notNull(), // APPROVED, REJECTED, ESCALATED
   comment: text('comment'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  claimIdIdx: index('review_decision_claim_id_idx').on(t.claimId),
+  reviewerIdIdx: index('review_decision_reviewer_id_idx').on(t.reviewerId),
+}));
 
 export const reviewComments = pgTable('review_comments', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -293,7 +304,10 @@ export const reviewComments = pgTable('review_comments', {
   userId: uuid('user_id').references(() => users.id).notNull(),
   comment: text('comment').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  claimIdIdx: index('review_comment_claim_id_idx').on(t.claimId),
+  userIdIdx: index('review_comment_user_id_idx').on(t.userId),
+}));
 
 export const verificationQueue = pgTable('verification_queue', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -303,7 +317,10 @@ export const verificationQueue = pgTable('verification_queue', {
   status: varchar('status', { length: 50 }).default('PENDING').notNull(),
   assignedTo: uuid('assigned_to').references(() => users.id),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  claimIdIdx: index('verification_queue_claim_id_idx').on(t.claimId),
+  assignedToIdx: index('verification_queue_assigned_to_idx').on(t.assignedTo),
+}));
 
 export const verificationResults = pgTable('verification_results', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -314,7 +331,10 @@ export const verificationResults = pgTable('verification_results', {
   verifiedBy: uuid('verified_by').references(() => users.id),
   verifiedAt: timestamp('verified_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  claimIdIdx: index('verification_result_claim_id_idx').on(t.claimId),
+  verifiedByIdIdx: index('verification_result_verified_by_idx').on(t.verifiedBy),
+}));
 
 export const findings = pgTable('findings', {
   id: uuid('id').primaryKey().defaultRandom(),

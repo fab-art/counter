@@ -2,16 +2,6 @@ import { supabase } from '@/lib/supabase';
 
 export const authService = {
   async login(email: string, password: string) {
-    // For Sprint 1, we simulate success for demo purposes if needed,
-    // but ideally we use the supabase client.
-
-    // MOCK LOGIN FOR SPRINT 1 DEMO
-    if (email === 'admin@example.com' && password === 'password123') {
-      // Set a mock cookie for middleware
-      document.cookie = 'sb-access-token=mock-token; path=/; max-age=3600';
-      return { success: true, user: { id: '1', email, role: 'ADMIN' } };
-    }
-
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -57,10 +47,10 @@ export const authService = {
         .single();
 
       if (error) throw error;
-      return (data as any)?.roles?.name || 'TECHNICAL_OFFICER';
+      return (data as any)?.roles?.name || 'OFFICER';
     } catch (error) {
       console.error('Error fetching user role:', error);
-      return 'TECHNICAL_OFFICER'; // Default role
+      return 'OFFICER'; // Default role
     }
   },
 

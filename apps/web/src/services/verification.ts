@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/lib/database.types';
 import { auditService } from './audit';
-import { findingSchema, claimSchema } from '@/lib/validations';
+import { findingSchema } from '@/lib/validations';
 import { z } from 'zod';
 import type {
   Claim,
