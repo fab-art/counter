@@ -15,7 +15,7 @@ import {
   ArrowUpRight,
   ArrowDownRight
 } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { dataService } from '@/services/data';
 
 export default function ExecutiveAnalytics() {
   const [stats, setStats] = useState<any>({
@@ -27,19 +27,10 @@ export default function ExecutiveAnalytics() {
 
   useEffect(() => {
     async function fetchStats() {
-      // Aggregate data for executive view
-      const { data: claims } = await supabase.from('claims').select('id, total_amount, insurance_copayment');
-      const { count: facilities } = await supabase.from('facilities').select('*', { count: 'exact', head: true });
-
-      const total = claims?.length || 0;
-      const savings = (claims as any[])?.reduce((sum, c) => sum + (Number(c.total_amount || 0) - (Number(c.insurance_copayment || 0))), 0) || 0;
-
-      setStats({
-        totalClaims: total,
-        totalSavings: savings,
-        activeFacilities: facilities || 0,
-        accuracyRate: 98.4
-      });
+      const { data, error } = await dataService.getExecutiveStats();
+      if (data && !error) {
+        setStats(data);
+      }
     }
     fetchStats();
   }, []);

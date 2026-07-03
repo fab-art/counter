@@ -5,28 +5,27 @@ export const findingRepository = {
     const { data, error } = await supabase
       .from('findings')
       .select('*')
-      .eq('claim_id', claimId)
-      .order('created_at', { ascending: false });
+      .eq('claim_id', claimId);
 
     if (error) throw error;
-    return data || [];
-  },
-
-  async findByCaseId(caseId: string) {
-    const { data, error } = await supabase
-      .from('findings')
-      .select('*, claims(claim_number, patient_name)')
-      .eq('case_id', caseId)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    return data || [];
+    return data;
   },
 
   async create(finding: any) {
     const { data, error } = await supabase
       .from('findings')
-      .insert(finding)
+      .insert({
+        claim_id: finding.claimId,
+        case_id: finding.caseId,
+        category: finding.category,
+        finding_type: finding.findingType,
+        description: finding.description,
+        adjustment_amount: finding.adjustmentAmount,
+        severity: finding.severity,
+        status: finding.status,
+        created_by: finding.createdBy,
+        metadata: finding.metadata
+      })
       .select()
       .single();
 

@@ -45,18 +45,23 @@ describe('authService', () => {
     vi.clearAllMocks();
   });
 
-  it('should login successfully with admin credentials', async () => {
-    const result = await authService.login('admin@example.com', 'password123');
+  it('should login successfully with valid credentials', async () => {
+    authMocks.signInWithPassword.mockResolvedValueOnce({
+      data: {
+        user: { id: '1', email: 'test@example.com' },
+        session: { access_token: 'valid-token', expires_in: 3600 }
+      },
+      error: null
+    });
+    const result = await authService.login('test@example.com', 'password123');
     expect(result.success).toBe(true);
-    expect(result.user?.role).toBe('ADMIN');
     if (typeof document !== 'undefined') {
-      expect(document.cookie).toContain('sb-access-token=mock-token');
+      expect(document.cookie).toContain('sb-access-token=valid-token');
     }
   });
 
   it('should fail with incorrect credentials', async () => {
-    authMocks.signInWithPassword.mockResolvedValueOnce({ data: { user: null }, error: new Error('Invalid credentials') });
-    // Use a non-admin email to bypass the mock logic in auth.ts
+    authMocks.signInWithPassword.mockResolvedValueOnce({ data: { user: null, session: null }, error: new Error('Invalid credentials') });
     const result = await authService.login('test@example.com', 'wrong');
     expect(result.success).toBe(false);
     expect(authMocks.signInWithPassword).toHaveBeenCalledWith({

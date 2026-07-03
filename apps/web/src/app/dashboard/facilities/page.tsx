@@ -25,17 +25,19 @@ import {
   Tooltip,
   ResponsiveContainer
 } from 'recharts';
-import { supabase } from '@/lib/supabase';
+import { facilityRepository } from '@/repositories/facility.repository';
 
 export default function FacilityMonitoring() {
   const [metrics, setMetrics] = useState<any[]>([]);
 
   useEffect(() => {
     async function fetchFacilityMetrics() {
-      const { data } = await supabase
-        .from('facility_metrics')
-        .select('*, facilities(name)');
-      setMetrics(data || []);
+      try {
+        const data = await facilityRepository.getMetrics();
+        setMetrics(data || []);
+      } catch (error) {
+        console.error('Error fetching facility metrics:', error);
+      }
     }
     fetchFacilityMetrics();
   }, []);

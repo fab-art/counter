@@ -15,7 +15,9 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { verificationService, Finding } from '@/services/verification';
-import { supabase } from '@/lib/supabase';
+import { claimRepository } from '@/repositories/claim.repository';
+import { findingRepository } from '@/repositories/finding.repository';
+import { authService } from '@/services/auth';
 import { useOfflineSync } from '@/lib/offline-sync';
 import {
   Card,
@@ -82,13 +84,10 @@ export default function ClaimReviewPage({ params }: { params: { id: string, clai
   const fetchClaimData = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: claimData, error: claimError } = await supabase
-        .from('claims')
-        .select('*')
-        .eq('id', claimId)
-        .single();
-
-      if (claimError) {
+      try {
+        const claimData = await claimRepository.findById(claimId);
+        setClaim(claimData);
+      } catch (claimError) {
         setClaim({
           id: claimId,
           claim_number: 'CLM-001',
@@ -102,23 +101,21 @@ export default function ClaimReviewPage({ params }: { params: { id: string, clai
           insurance_copayment: 21250,
           status: 'IN_PROGRESS'
         });
-      } else {
-        setClaim(claimData);
       }
 
-      const { data: findingsData, error: findingsError } = await supabase
-        .from('findings')
-        .select('*')
-        .eq('claim_id', claimId);
-
-      if (!findingsError && findingsData) {
-        setFindings(findingsData.map((f: any) => ({
-           id: f.id,
-           category: f.category,
-           type: f.finding_type,
-           description: f.description,
-           adjustment: f.adjustment_amount
-        })));
+      try {
+        const findingsData = await findingRepository.findByClaimId(claimId);
+        if (findingsData) {
+          setFindings(findingsData.map((f: any) => ({
+             id: f.id,
+             category: f.category,
+             type: f.finding_type,
+             description: f.description,
+             adjustment: f.adjustment_amount
+          })));
+        }
+      } catch (findingsError) {
+        console.error('Error fetching findings:', findingsError);
       }
     } finally {
       setLoading(false);
@@ -141,7 +138,7 @@ export default function ClaimReviewPage({ params }: { params: { id: string, clai
     }
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await authService.getCurrentUser();
       const userId = user?.id || '00000000-0000-0000-0000-000000000000';
 
       const findingData: any = {
@@ -174,7 +171,7 @@ export default function ClaimReviewPage({ params }: { params: { id: string, clai
   const removeFinding = async (id: string | number) => {
     try {
       if (typeof id === 'string') {
-        await supabase.from('findings').delete().eq('id', id);
+        await findingRepository.delete(id);
         await fetchClaimData();
       } else {
         setFindings(findings.filter(f => f.id !== id));
@@ -194,7 +191,7 @@ export default function ClaimReviewPage({ params }: { params: { id: string, clai
 
     setSubmitting(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await authService.getCurrentUser();
       const userId = user?.id;
       const status = findings.length > 0 ? 'FLAGGED' : 'VERIFIED';
 

@@ -27,7 +27,7 @@ import {
   Pie,
   Cell
 } from 'recharts';
-import { supabase } from '@/lib/supabase';
+import { medicineRepository } from '@/repositories/medicine.repository';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
@@ -36,12 +36,12 @@ export default function MedicineIntelligence() {
 
   useEffect(() => {
     async function fetchMedicineMetrics() {
-      const { data } = await supabase
-        .from('medicine_metrics')
-        .select('*')
-        .order('utilization_count', { ascending: false })
-        .limit(10);
-      setMetrics(data || []);
+      try {
+        const data = await medicineRepository.getMetrics();
+        setMetrics(data || []);
+      } catch (error) {
+        console.error('Error fetching medicine metrics:', error);
+      }
     }
     fetchMedicineMetrics();
   }, []);
