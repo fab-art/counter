@@ -30,6 +30,19 @@ export const importService = {
             errors: []
           };
 
+          // Upload file to Supabase Storage
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${Math.random()}-${Date.now()}.${fileExt}`;
+          const filePath = `imports/${userId}/${fileName}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('uploads')
+            .upload(filePath, file);
+
+          if (uploadError) {
+            throw new Error(`File upload failed: ${uploadError.message}`);
+          }
+
           // Record import start
           const { data: importRec } = await supabase
             .from('imports')
@@ -42,6 +55,27 @@ export const importService = {
             .select()
             .single();
 
+          // Record in uploads table as well
+          await supabase.from('uploads').insert({
+            file_name: file.name,
+            file_path: filePath,
+            file_size: file.size,
+            status: 'COMPLETED',
+            uploaded_by: userId
+          } as any);
+
+          const claimsToInsert: any[] = [];
+          const importErrors: any[] = [];
+
+          // Pre-fetch existing claim numbers to check for duplicates in batch
+          const claimNumbers = json.map(row => String(row.claim_number)).filter(Boolean);
+          const { data: existingClaims } = await supabase
+            .from('claims')
+            .select('claim_number')
+            .in('claim_number', claimNumbers);
+
+          const existingClaimNumbers = new Set(existingClaims?.map(c => c.claim_number) || []);
+
           for (let i = 0; i < json.length; i++) {
             const row = json[i];
             try {
@@ -50,19 +84,12 @@ export const importService = {
                 throw new Error('Missing mandatory fields');
               }
 
-              // Duplicate detection (database level check)
-              const { data: existing } = await supabase
-                .from('claims')
-                .select('id')
-                .eq('claim_number', row.claim_number)
-                .maybeSingle();
-
-              if (existing) {
+              if (existingClaimNumbers.has(String(row.claim_number))) {
                 throw new Error(`Duplicate claim number: ${row.claim_number}`);
               }
 
               // Transform row to claim schema
-              const claimData = {
+              claimsToInsert.push({
                 case_id: caseId,
                 claim_number: String(row.claim_number),
                 patient_name: row.patient_name,
@@ -70,25 +97,39 @@ export const importService = {
                 total_amount: Number(row.total_amount),
                 insurance_copayment: Number(row.insurance_amount || (row.total_amount * 0.85)),
                 status: 'UNREVIEWED',
-                facility_id: row.facility_id, // Assumes mapping provided in file
+                facility_id: row.facility_id,
                 dispensing_date: row.date ? new Date(row.date).toISOString().split('T')[0] : null,
-              };
-
-              await claimRepository.create(claimData as any);
-              results.success++;
+              });
 
             } catch (err: any) {
               results.errors.push({ row: i + 2, message: err.message });
 
               if (importRec) {
-                await supabase.from('import_errors').insert({
-                    import_id: (importRec as any).id,
-                    row_number: i + 2,
-                    error_message: err.message,
-                    raw_data: row
-                } as any);
+                importErrors.push({
+                  import_id: (importRec as any).id,
+                  row_number: i + 2,
+                  error_message: err.message,
+                  raw_data: row
+                });
               }
             }
+          }
+
+          // Batch insert claims
+          if (claimsToInsert.length > 0) {
+            const { error: insertError } = await supabase
+              .from('claims')
+              .insert(claimsToInsert);
+
+            if (insertError) {
+              throw insertError;
+            }
+            results.success = claimsToInsert.length;
+          }
+
+          // Batch insert errors
+          if (importErrors.length > 0) {
+            await supabase.from('import_errors').insert(importErrors);
           }
 
           // Update import completion

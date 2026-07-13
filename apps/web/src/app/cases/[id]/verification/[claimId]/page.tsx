@@ -128,8 +128,16 @@ export default function ClaimReviewPage({ params }: { params: { id: string, clai
 
   const { queueFinding, queueStatusUpdate } = useOfflineSync(fetchClaimData);
 
-  const totalAdjustments = findings.reduce((sum, f) => sum + f.adjustment, 0);
-  const verifiedAmount = (claim?.insurance_copayment || 0) - totalAdjustments;
+  const {
+    totalAdjustments,
+    verifiedAmount,
+    insuranceCopayment,
+    totalAmount,
+    patientCopayment
+  } = verificationService.calculateFinancials(
+    claim,
+    findings.map(f => ({ adjustment_amount: f.adjustment } as any))
+  );
 
   const handleAddFinding = async () => {
     if (!newFinding.category || !newFinding.type || !newFinding.description) {
@@ -424,15 +432,15 @@ export default function ClaimReviewPage({ params }: { params: { id: string, clai
             <CardContent className="space-y-4">
               <div className="flex justify-between items-center text-sm">
                  <span className="text-slate-500">Total Claim Cost</span>
-                 <span className="font-medium">{(claim?.total_amount || 0).toLocaleString()} RWF</span>
+                 <span className="font-medium">{totalAmount.toLocaleString()} RWF</span>
               </div>
               <div className="flex justify-between items-center text-sm">
                  <span className="text-slate-500">Patient Copayment (15%)</span>
-                 <span className="font-medium">{(claim?.patient_copayment || 0).toLocaleString()} RWF</span>
+                 <span className="font-medium">{patientCopayment.toLocaleString()} RWF</span>
               </div>
               <div className="flex justify-between items-center text-sm font-semibold pt-2 border-t border-slate-200">
                  <span className="text-slate-900">Insurance Amount</span>
-                 <span className="text-indigo-700">{(claim?.insurance_copayment || 0).toLocaleString()} RWF</span>
+                 <span className="text-indigo-700">{insuranceCopayment.toLocaleString()} RWF</span>
               </div>
 
               <div className="pt-4 space-y-3">

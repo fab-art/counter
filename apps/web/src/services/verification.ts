@@ -69,6 +69,20 @@ function buildStats(caseId: string, claims: Claim[], findings: Finding[]): Verif
 }
 
 export const verificationService = {
+  calculateFinancials(claim: Claim | null, findings: Finding[]) {
+    const totalAdjustments = findings.reduce((sum, f) => sum + (f.adjustment_amount || 0), 0);
+    const insuranceCopayment = Number(claim?.insurance_copayment || 0);
+    const verifiedAmount = Math.max(insuranceCopayment - totalAdjustments, 0);
+
+    return {
+      totalAdjustments,
+      verifiedAmount,
+      insuranceCopayment,
+      totalAmount: Number(claim?.total_amount || 0),
+      patientCopayment: Number(claim?.patient_copayment || 0)
+    };
+  },
+
   async getVerificationQueue(
     caseId: string,
     filters: {
