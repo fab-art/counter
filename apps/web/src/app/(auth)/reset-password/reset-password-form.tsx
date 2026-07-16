@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { supabase } from '@/lib/supabase';
+import { authService } from '@/services/auth';
 
 const schema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
@@ -33,10 +33,10 @@ export function ResetPasswordForm() {
   async function onSubmit(data: Values) {
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: data.password,
-      });
-      if (error) throw error;
+      const res = await authService.updatePassword(data.password);
+      if (!res.success) {
+        throw new Error(res.error || 'Failed to update password');
+      }
 
       toast.success('Password updated successfully');
       router.push('/login');

@@ -30,6 +30,53 @@ export const importService = {
             errors: []
           };
 
+          // 1. Upload original file to Supabase Storage
+          const fileName = `${userId}/${Date.now()}_${file.name}`;
+          const bucketName = process.env.SUPABASE_UPLOAD_BUCKET || 'uploads';
+
+          let uploadedFilePath = '';
+          try {
+            const { data: uploadData, error: uploadError } = await supabase.storage
+              .from(bucketName)
+              .upload(fileName, file, {
+                cacheControl: '3600',
+                upsert: false
+              });
+
+            if (uploadError) {
+              console.error('Error uploading file to storage:', uploadError);
+            } else if (uploadData) {
+              uploadedFilePath = uploadData.path;
+            }
+          } catch (storageErr) {
+            console.error('Failed to upload file to storage:', storageErr);
+          }
+
+          // 2. Insert metadata into uploads database table
+          let uploadId: string | null = null;
+          try {
+            const { data: uploadRec, error: dbUploadError } = await supabase
+              .from('uploads')
+              .insert({
+                file_name: file.name,
+                file_path: uploadedFilePath || fileName,
+                file_size: file.size,
+                status: 'COMPLETED',
+                uploaded_by: userId,
+                facility_id: json[0]?.facility_id || null
+              } as any)
+              .select()
+              .single();
+
+            if (!dbUploadError && uploadRec) {
+              uploadId = (uploadRec as any).id;
+            } else {
+              console.error('Error recording upload metadata:', dbUploadError);
+            }
+          } catch (uploadDbErr) {
+            console.error('Failed to save upload record:', uploadDbErr);
+          }
+
           // Record import start
           const { data: importRec } = await supabase
             .from('imports')
@@ -64,6 +111,7 @@ export const importService = {
               // Transform row to claim schema
               const claimData = {
                 case_id: caseId,
+                upload_id: uploadId,
                 claim_number: String(row.claim_number),
                 patient_name: row.patient_name,
                 patient_id: String(row.patient_id || 'UNKNOWN'),
